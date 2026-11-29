@@ -493,6 +493,41 @@ class LayerManager {
     this.reinvokeOptimizationAfterOrderChange();
   }
 
+  /**
+   * Sets the stacking order of all the layers in one call.
+   *
+   * @param layerIds - Ids of every layer except the base map layers, ordered from the bottom-most to the top-most layer.
+   * @throws If `layerIds` is not exactly the ids of those layers: a missing, unknown, duplicate or base map layer id.
+   *
+   * Layers `meta.zIndex` is updated accordingly and the relevancy state is refreshed once at the end.
+   */
+  public setLayersOrder(layerIds: string[]): void {
+    const currentIds = this.layers
+      .filter((layer) => {
+        return !isBaseMapLayer(layer.meta);
+      })
+      .map((layer) => {
+        return getLayerId(layer);
+      });
+    const isSameLayers =
+      layerIds.length === currentIds.length &&
+      new Set(layerIds).size === layerIds.length &&
+      layerIds.every((layerId) => {
+        return currentIds.includes(layerId);
+      });
+    if (!isSameLayers) {
+      throw new Error(`[LayerManager] [setLayersOrder]: setLayersOrder expects the ids of all ${currentIds.length} layers, got ${layerIds.length}: [${layerIds.join(', ')}]`);
+    }
+
+    layerIds.forEach((layerId) => {
+      const layer = this.findLayerById(layerId) as ICesiumImageryLayer;
+      const order = layer.meta?.zIndex as number;
+      this.mapViewer.imageryLayers.raiseToTop(layer);
+      this.updateLayersOrder(layerId, order, this.mapViewer.imageryLayers.length - this.getBaseLayersCount() - 1);
+    });
+    this.reinvokeOptimizationAfterOrderChange();
+  }
+
   public lowerToBottom(layerId: string): void {
     const layer = this.findLayerById(layerId);
     // const order = (layer?.meta as Record<string, unknown>).zIndex as number;
@@ -515,6 +550,26 @@ class LayerManager {
     const layer = this.get(layerId);
     if (layer !== undefined) {
       layer.show = isShow;
+    }
+  }
+
+  /**
+   * Sets the opacity of a single layer.
+   *
+   * @param layerId - The id of the layer.
+   * @param opacity - A number between 0 (fully transparent) and 1 (fully opaque).
+   *
+   * Updates both the Cesium layer `alpha` and `meta.opacity`. Does nothing for an unknown layer id.
+   */
+  public setLayerOpacity(layerId: string, opacity: number): void {
+    const layer = this.findLayerById(layerId);
+    if (layer === undefined) {
+      console.warn(`[LayerManager] [setLayerOpacity]: can't set opacity for layer id: ${layerId}`);
+      return;
+    }
+    layer.alpha = opacity;
+    if (layer.meta !== undefined) {
+      (layer.meta as Record<string, unknown>).opacity = opacity;
     }
   }
 
