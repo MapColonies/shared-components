@@ -3,6 +3,25 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [4.24.0](https://github.com/MapColonies/shared-components/compare/@map-colonies/react-components@4.22.1...@map-colonies/react-components@4.24.0) (2026-11-29)
+
+
+### Bug Fixes
+
+* add down raised event and more layers managment apis ([a3e527e](https://github.com/MapColonies/shared-components/commit/a3e527e4cd175d3947e53642d1859d44aa9366bc))
+* add relevant events to layers manager ([a3e91ce](https://github.com/MapColonies/shared-components/commit/a3e91ce528b1e641fdfb6b1a27d678f062958d48))
+* hardening setLayersOrder ([0ca50ae](https://github.com/MapColonies/shared-components/commit/0ca50aeb5e798c28f890e88bebe26e45753db08c))
+* remove event handling in layers manager ([23ca5ab](https://github.com/MapColonies/shared-components/commit/23ca5ab0d7d32ea6e3b45d3b20bab503731ecee1))
+
+
+### Features
+
+* transparent layer always present ([d2ce280](https://github.com/MapColonies/shared-components/commit/d2ce2800d65e3846973d8848f20cef6c809d1c0c))
+
+
+
+
+
 ## [4.22.1](https://github.com/MapColonies/shared-components/compare/@map-colonies/react-components@4.22.0...@map-colonies/react-components@4.22.1) (2026-11-18)
 
 **Note:** Version bump only for package @map-colonies/react-components
