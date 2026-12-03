@@ -1,0 +1,47 @@
+/*
+ * Slider size, controlled with CSS variables (set them on the Slider or any of its ancestors):
+ *   --slider-track-height  track thickness, default 2px
+ *   --slider-thumb-scale   thumb size at rest as a scale of the 21px circle, default 0.571 (12px)
+ */
+.mdc-slider {
+  --_track-height: var(--slider-track-height, 2px);
+  --_thumb-scale: var(--slider-thumb-scale, 0.571);
+}
+
+.mdc-slider .mdc-slider__track-container,
+.mdc-slider .mdc-slider__track-marker-container::after,
+.mdc-slider .mdc-slider__track-marker::after {
+  height: var(--_track-height);
+}
+
+/* keeps the thicker track centered on the thumb, same as the original at 2px */
+.mdc-slider .mdc-slider__track-container {
+  margin-top: calc((2px - var(--_track-height)) / 2);
+}
+
+.mdc-slider .mdc-slider__thumb {
+  transform: scale(var(--_thumb-scale));
+}
+
+/* pressed thumb grows to its full size, like the original (0.571 -> 1) */
+.mdc-slider--active .mdc-slider__thumb {
+  transform: scale(calc(var(--_thumb-scale) * 1.75));
+}
+
+.mdc-slider--discrete.mdc-slider--active .mdc-slider__thumb {
+  transform: scale(var(--_thumb-scale));
+}
+
+/* the original focus animation has fixed scales, this one follows the variable */
+@keyframes mdc-slider-emphasize-size {
+  50% {
+    transform: scale(calc(var(--_thumb-scale) * 1.5));
+  }
+  100% {
+    transform: scale(var(--_thumb-scale));
+  }
+}
+
+.mdc-slider--focus .mdc-slider__thumb {
+  animation-name: mdc-slider-emphasize-size;
+}

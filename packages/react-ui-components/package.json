@@ -31,6 +31,7 @@
     "@rmwc/linear-progress": "^8.0.8",
     "@rmwc/menu": "^8.0.8",
     "@rmwc/select": "^8.0.8",
+    "@rmwc/slider": "^8.0.8",
     "@rmwc/snackbar": "^8.0.8",
     "@rmwc/switch": "^8.0.8",
     "@rmwc/tabs": "^8.0.8",
