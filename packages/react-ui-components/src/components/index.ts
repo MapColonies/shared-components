@@ -12,6 +12,7 @@ export * from './list';
 export * from './menu';
 export * from './context-menu';
 export * from './select';
+export * from './slider';
 export * from './snackbar';
 export * from './switch';
 export * from './tabs';
