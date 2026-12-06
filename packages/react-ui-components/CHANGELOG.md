@@ -3,6 +3,18 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [4.2.3](https://github.com/MapColonies/shared-components/compare/@map-colonies/react-core@4.2.2...@map-colonies/react-core@4.2.3) (2026-12-06)
+
+
+### Bug Fixes
+
+* add slider component ([b1303d7](https://github.com/MapColonies/shared-components/commit/b1303d7f6eaf56642c46cb7ba9a98c4a2589e2ea))
+* slider story ([de87bc8](https://github.com/MapColonies/shared-components/commit/de87bc8a09ffdd460c255498fea2ad75366f3a45))
+
+
+
+
+
 ## [4.2.2](https://github.com/MapColonies/shared-components/compare/@map-colonies/react-core@4.2.1...@map-colonies/react-core@4.2.2) (2026-07-15)
 
 **Note:** Version bump only for package @map-colonies/react-core
