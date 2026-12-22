@@ -3,6 +3,17 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [4.25.0](https://github.com/MapColonies/shared-components/compare/@map-colonies/react-components@4.24.1...@map-colonies/react-components@4.25.0) (2026-12-22)
+
+
+### Features
+
+* layer manager basemap apis ([c491f5a](https://github.com/MapColonies/shared-components/commit/c491f5a59737c134976df858183a3250bfc6abf4))
+
+
+
+
+
 ## [4.24.1](https://github.com/MapColonies/shared-components/compare/@map-colonies/react-components@4.24.0...@map-colonies/react-components@4.24.1) (2026-12-06)
 
 **Note:** Version bump only for package @map-colonies/react-components
