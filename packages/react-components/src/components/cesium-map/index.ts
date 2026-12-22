@@ -9,3 +9,4 @@ export * from './layers-manager';
 export * from './tools';
 export * from './legend';
 export * from './geocoder';
+export * from '../utils/no-basemap';

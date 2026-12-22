@@ -245,11 +245,7 @@ export const CesiumMap: React.FC<CesiumMapProps> = (props) => {
 
   const userExtend = (props as ViewerProps).extend;
   const userExtendList = userExtend ? (Array.isArray(userExtend) ? userExtend : [userExtend]) : [];
-  const mergedExtend = [
-    ...userExtendList,
-    ...(props.screenshotEnabled ? [CesiumScreenshotMixin] : []),
-    onViewerReady,
-  ];
+  const mergedExtend = [...userExtendList, ...(props.screenshotEnabled ? [CesiumScreenshotMixin] : []), onViewerReady];
 
   const viewerProps: ViewerProps = {
     fullscreenButton: true,
@@ -312,7 +308,9 @@ export const CesiumMap: React.FC<CesiumMapProps> = (props) => {
   }, [mapViewRef, props.imageryContextMenu, contextMenuHandler]);
 
   const contextValue = useMemo(() => {
-    if (!mapViewRef) { return null; }
+    if (!mapViewRef) {
+      return null;
+    }
 
     if (!mapViewRef.layersManager) {
       Object.assign(mapViewRef, {
@@ -338,10 +336,9 @@ export const CesiumMap: React.FC<CesiumMapProps> = (props) => {
   }, [props.layerManagerMetaMapping, props.legends, props.drapingLayerPredicate, auth, mapViewRef, viewState]);
 
   useEffect(() => {
-    const augmentedBaseMaps = props.baseMaps
-      ? withNoBasemapOption(props.baseMaps, get(props.locale, 'NONE') ?? 'None')
-      : undefined;
+    const augmentedBaseMaps = props.baseMaps ? withNoBasemapOption(props.baseMaps, get(props.locale, 'NONE') ?? 'None') : undefined;
     setBaseMaps(augmentedBaseMaps);
+    mapViewRef?.layersManager?.registerBaseMaps(augmentedBaseMaps?.maps ?? []);
     const currentMap = augmentedBaseMaps?.maps.find((map: IBaseMap) => map.isCurrent);
     if (currentMap && mapViewRef) {
       mapViewRef.layersManager?.setBaseMapLayers(currentMap);
@@ -580,9 +577,12 @@ export const CesiumMap: React.FC<CesiumMapProps> = (props) => {
     setIsLegendsSidebarOpen((prev) => !prev);
   };
 
-  const getViewerPortalTarget = useCallback((selector: string): Element | null | undefined => {
-    return mapViewRef?.container?.querySelector(selector);
-  }, [mapViewRef]);
+  const getViewerPortalTarget = useCallback(
+    (selector: string): Element | null | undefined => {
+      return mapViewRef?.container?.querySelector(selector);
+    },
+    [mapViewRef]
+  );
 
   const bindCustomToolsToViewer = useCallback((): JSX.Element | undefined => {
     const viewerContainer = getViewerPortalTarget('.cesium-viewer');
@@ -605,7 +605,19 @@ export const CesiumMap: React.FC<CesiumMapProps> = (props) => {
         viewerContainer
       )
     );
-  }, [getViewerPortalTarget, locale, projection, showMousePosition, showScale, isLoadingProgress, showCompass, showLoadingProgress, showZoomButtons, showZoomLevel, mapViewRef]);
+  }, [
+    getViewerPortalTarget,
+    locale,
+    projection,
+    showMousePosition,
+    showScale,
+    isLoadingProgress,
+    showCompass,
+    showLoadingProgress,
+    showZoomButtons,
+    showZoomLevel,
+    mapViewRef,
+  ]);
 
   const bindToolsToToolbar = useCallback((): JSX.Element | undefined => {
     const toolbarContainer = getViewerPortalTarget('.cesium-viewer-toolbar');
