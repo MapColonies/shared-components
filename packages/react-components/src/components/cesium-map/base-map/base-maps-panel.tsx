@@ -23,15 +23,32 @@ export const BaseMapsPanel: React.FC<BaseMapsPanelProps> = ({ title, baseMaps, s
     }
   }, [baseMaps, setCurrent]);
 
+  // Follows every base map change, including programmatic ones (layersManager.setBaseMapById)
+  useEffect(() => {
+    const removeListener = mapViewer.layersManager?.addBaseMapChangedListener((changed: IBaseMap) => {
+      const match = baseMaps.maps.find((map: IBaseMap) => map.id === changed.id);
+      setSelectedBaseMap(match);
+      if (match) {
+        setCurrent(match);
+      }
+    });
+    return (): void => {
+      removeListener?.();
+    };
+  }, [mapViewer, baseMaps, setCurrent]);
+
   const handleItemSelection = (id: string): void => {
-    mapViewer.layersManager?.removeBaseMapLayers();
-    const selectedBaseMap = baseMaps.maps.find((map: IBaseMap) => map.id === id);
-    if (selectedBaseMap) {
-      mapViewer.layersManager?.setBaseMapLayers(selectedBaseMap);
-      setSelectedBaseMap(selectedBaseMap);
-      setCurrent(selectedBaseMap);
+    const layersManager = mapViewer.layersManager;
+    if (layersManager?.setBaseMapById(id)) {
+      return;
+    }
+    // Fallback if the base maps were not registered on the layers manager
+    const selected = baseMaps.maps.find((map: IBaseMap) => map.id === id);
+    if (selected) {
+      layersManager?.removeBaseMapLayers();
+      layersManager?.setBaseMapLayers(selected);
       baseMaps.maps.forEach((map: IBaseMap) => {
-        map.isCurrent = selectedBaseMap === map;
+        map.isCurrent = selected === map;
       });
     }
   };
@@ -40,17 +57,15 @@ export const BaseMapsPanel: React.FC<BaseMapsPanelProps> = ({ title, baseMaps, s
     <>
       <CesiumTitle title={title} />
       <Box className="cesium-mc-choices">
-        {
-          baseMaps.maps.map((map: IBaseMap) => (
-            <CesiumItem
-              key={map.id}
-              item={map}
-              isSelected={selectedBaseMap === map}
-              onClick={() => handleItemSelection(map.id)}
-              fallbackColor={fallbackColor}
-            />
-          ))
-        }
+        {baseMaps.maps.map((map: IBaseMap) => (
+          <CesiumItem
+            key={map.id}
+            item={map}
+            isSelected={selectedBaseMap === map}
+            onClick={() => handleItemSelection(map.id)}
+            fallbackColor={fallbackColor}
+          />
+        ))}
       </Box>
     </>
   );

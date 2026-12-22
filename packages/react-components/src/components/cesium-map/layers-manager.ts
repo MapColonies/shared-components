@@ -216,6 +216,9 @@ class LayerManager {
   public layerUpdated: Event;
   public dataLayerUpdated: Event;
   public modelUpdated: Event;
+  public baseMapChanged: Event = new Event();
+  private registeredBaseMaps: IBaseMap[] = [];
+  private currentBaseMapId?: string;
   private readonly layers: ICesiumImageryLayer[];
   private readonly dataLayers: ICesiumWFSLayer[];
   private readonly models: ICesium3DModel[];
@@ -333,11 +336,51 @@ class LayerManager {
     }
   }
 
+  /**
+   * Registers the list of base maps that {@link setBaseMapById} can choose from.
+   * Called by the map component with the (augmented) base maps it renders in the base map picker.
+   */
+  public registerBaseMaps(baseMaps: IBaseMap[]): void {
+    this.registeredBaseMaps = baseMaps;
+  }
+
+  public getCurrentBaseMapId(): string | undefined {
+    return this.currentBaseMapId;
+  }
+
+  /**
+   * Programmatically switches the base map to the registered base map with the given id.
+   * The base map picker (`BaseMapsPanel`) follows via `baseMapChanged`.
+   *
+   * @returns `true` if the base map was found and applied, `false` otherwise (nothing is changed).
+   */
+  public setBaseMapById(baseMapId: string): boolean {
+    const baseMap = this.registeredBaseMaps.find((map) => {
+      return map.id === baseMapId;
+    });
+    if (baseMap === undefined) {
+      console.warn(`[LayerManager] [setBaseMapById]: base map id not found: ${baseMapId}`);
+      return false;
+    }
+    this.removeBaseMapLayers();
+    this.setBaseMapLayers(baseMap);
+    this.registeredBaseMaps.forEach((map) => {
+      map.isCurrent = map === baseMap;
+    });
+    return true;
+  }
+
+  public addBaseMapChangedListener(callback: (baseMap: IBaseMap) => void): () => void {
+    return this.baseMapChanged.addEventListener(callback, this);
+  }
+
   public setBaseMapLayers(baseMap: IBaseMap): void {
     const sortedBaseMapLayers = [...baseMap.baseRasterLayers].sort((layer1, layer2) => layer1.zIndex - layer2.zIndex);
     sortedBaseMapLayers.forEach((layer, idx) => {
       this.addRasterLayer(layer, idx, baseMap.id);
     });
+    this.currentBaseMapId = baseMap.id;
+    this.baseMapChanged.raiseEvent(baseMap);
   }
 
   public addRasterLayer(layer: IRasterLayer, index: number, parentId: string): void {
@@ -516,7 +559,11 @@ class LayerManager {
         return currentIds.includes(layerId);
       });
     if (!isSameLayers) {
-      throw new Error(`[LayerManager] [setLayersOrder]: setLayersOrder expects the ids of all ${currentIds.length} layers, got ${layerIds.length}: [${layerIds.join(', ')}]`);
+      throw new Error(
+        `[LayerManager] [setLayersOrder]: setLayersOrder expects the ids of all ${currentIds.length} layers, got ${layerIds.length}: [${layerIds.join(
+          ', '
+        )}]`
+      );
     }
 
     layerIds.forEach((layerId) => {
