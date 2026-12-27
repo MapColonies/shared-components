@@ -3,6 +3,17 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [4.26.0](https://github.com/MapColonies/shared-components/compare/@map-colonies/react-components@4.25.0...@map-colonies/react-components@4.26.0) (2026-12-27)
+
+
+### Features
+
+* basemap symbology indication ([351b23d](https://github.com/MapColonies/shared-components/commit/351b23db920e2be98b74835f71581bb942db4d6c))
+
+
+
+
+
 # [4.25.0](https://github.com/MapColonies/shared-components/compare/@map-colonies/react-components@4.24.1...@map-colonies/react-components@4.25.0) (2026-12-22)
 
 
