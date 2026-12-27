@@ -1,19 +1,33 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
+import { get } from 'lodash';
 import { Box } from '../../box';
 import { CesiumViewer, IBaseMap, IBaseMaps, useCesiumMap } from '../map';
 import { CesiumTitle } from '../widget/cesium-title';
+import { BaseMapStatus } from '../base-map-status';
 import { CesiumItem } from './cesium-item';
 
 interface BaseMapsPanelProps {
   title: string;
   baseMaps: IBaseMaps;
   setCurrent: (map: IBaseMap) => void;
+  locale?: { [key: string]: string };
 }
 
-export const BaseMapsPanel: React.FC<BaseMapsPanelProps> = ({ title, baseMaps, setCurrent }) => {
+export const BaseMapsPanel: React.FC<BaseMapsPanelProps> = ({ title, baseMaps, setCurrent, locale }) => {
   const mapViewer: CesiumViewer = useCesiumMap();
   const [selectedBaseMap, setSelectedBaseMap] = useState<IBaseMap | undefined>();
   const fallbackColor = mapViewer.scene.globe.baseColor.toCssColorString();
+  // `isCurrent` is moved by the layers manager on every selection: the default status follows the
+  // value the host app gave, captured whenever `baseMaps` changes.
+  const defaultMapIds = useMemo(() => new Set(baseMaps.maps.filter((map: IBaseMap) => map.isCurrent).map((map: IBaseMap) => map.id)), [baseMaps]);
+  const statusTitles = useMemo<Partial<Record<BaseMapStatus, string>>>(
+    () => ({
+      default: get(locale, 'BASE_MAP_DEFAULT') ?? 'Default',
+      preview: get(locale, 'BASE_MAP_PREVIEW') ?? 'Preview',
+      broken: get(locale, 'BASE_MAP_BROKEN') ?? 'Has unresolved layers',
+    }),
+    [locale]
+  );
 
   useEffect(() => {
     const defaultMap = baseMaps.maps.find((map: IBaseMap) => map.isCurrent);
@@ -64,6 +78,12 @@ export const BaseMapsPanel: React.FC<BaseMapsPanelProps> = ({ title, baseMaps, s
             isSelected={selectedBaseMap === map}
             onClick={() => handleItemSelection(map.id)}
             fallbackColor={fallbackColor}
+            statuses={{
+              isDefault: defaultMapIds.has(map.id),
+              isPreview: map.isForPreview,
+              isBroken: map.isBroken,
+            }}
+            statusTitles={statusTitles}
           />
         ))}
       </Box>

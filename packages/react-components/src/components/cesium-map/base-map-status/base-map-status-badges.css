@@ -1,0 +1,62 @@
+.mc-indication-thumb {
+  position: relative;
+  display: inline-block;
+  line-height: 0;
+}
+
+.mc-indication-badge {
+  position: absolute;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  font-size: 10px;
+  line-height: 1;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.35);
+  pointer-events: auto;
+}
+
+/* Top-Left: Default */
+.mc-indication-badge-default {
+  top: -4px;
+  left: -4px;
+  background-color: var(--mc-indication-default-color);
+  color: var(--mc-indication-default-text-color);
+}
+
+/* Top-Right: Preview */
+.mc-indication-badge-preview {
+  top: -4px;
+  right: -4px;
+  background-color: var(--mc-indication-preview-color);
+  color: var(--mc-indication-preview-text-color);
+}
+
+/* Bottom-Right: Broken Layers */
+.mc-indication-badge-broken {
+  bottom: -4px;
+  right: -4px;
+  background-color: var(--mc-indication-broken-color);
+  color: var(--mc-indication-broken-text-color);
+}
+
+/* Element with badges: border in the color of its highest-priority badge (broken, default, preview) */
+.mc-indication-thumb.mc-indication-bordered > :first-child {
+  box-sizing: border-box;
+  border: var(--mc-indication-border-width, 1px) solid var(--mc-indication-border-color);
+}
+
+/* Base maps panel: the selected item keeps Cesium's double selection border, in the badge color */
+.cesium-baseLayerPicker-selectedItem .mc-indication-thumb.mc-indication-bordered > .cesium-baseLayerPicker-itemIcon {
+  border-style: double;
+  border-width: 4px;
+}
+
+/* Base maps panel: keep the Cesium item width chain (item -> wrapper -> itemIcon: width inherit) */
+.cesium-baseLayerPicker-item .mc-baseMapThumbnail-statuses {
+  width: inherit;
+  vertical-align: top;
+}

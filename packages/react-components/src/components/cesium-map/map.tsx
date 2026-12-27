@@ -24,6 +24,7 @@ import { Proj } from '../utils/projections';
 import { isCesiumSceneLoading } from '../utils/tile-loading';
 import { ActiveLayersWidget } from './active-layers/active-layers.widget';
 import { BaseMapWidget } from './base-map/base-map.widget';
+import { BaseMapStatusSymbologyOptions, BaseMapStatusSymbologyProvider } from './base-map-status';
 import { DebuggerWidget } from './debugger/debugger.widget';
 import { GeocoderOptions } from './geocoder/geocoder-panel';
 import { GeocoderWidget } from './geocoder/geocoder.widget';
@@ -117,6 +118,8 @@ export interface IBaseMap {
   thumbnail?: string;
   isCurrent?: boolean;
   isForPreview?: boolean;
+  /** The base map has layers that could not be resolved (shown with the 'broken' status). */
+  isBroken?: boolean;
   baseRasterLayers: IRasterLayer[];
 }
 
@@ -157,6 +160,8 @@ export interface CesiumMapProps extends ViewerProps {
   zoom?: number;
   locale?: { [key: string]: string };
   baseMaps?: IBaseMaps;
+  /** Badge colors, icons and border of the base map statuses default / preview / broken (base maps panel, active layers). */
+  baseMapStatusSymbology?: BaseMapStatusSymbologyOptions;
   terrains?: ITerrain[];
   terrainProvider?: TerrainProvider;
   imageryContextMenu?: React.ReactElement<IContextMenuData>;
@@ -660,49 +665,51 @@ export const CesiumMap: React.FC<CesiumMapProps> = (props) => {
       <Viewer className="viewer" full ref={ref} {...viewerProps}>
         {contextValue && (
           <MapViewProvider value={contextValue as IMapContext}>
-            <LegendSidebar
-              title={props.legends?.title}
-              isOpen={isLegendsSidebarOpen}
-              toggleSidebar={updateLegendToggle}
-              noLegendsText={props.legends?.emptyText}
-              legends={props.legends?.legendsList ?? legendsList}
-              actionsTexts={props.legends?.actionsTexts}
-            />
-            {props.children}
-            {bindCustomToolsToViewer()}
-            {bindToolsToToolbar()}
-            {bindInspectorsToWidgets()}
-            {props.imageryContextMenu &&
-              showImageryMenu &&
-              imageryMenuPosition &&
-              rightClickCoordinates &&
-              React.cloneElement(props.imageryContextMenu, {
-                data: mapViewRef?.layersManager?.findLayerByPOI(
-                  imageryMenuPosition.x as number,
-                  imageryMenuPosition.y as number,
-                  false
-                ) as unknown as Record<string, unknown>[],
-                position: {
-                  x: imageryMenuPosition.x as number,
-                  y: imageryMenuPosition.y as number,
-                },
-                coordinates: rightClickCoordinates,
-                style: getImageryMenuStyle(
-                  imageryMenuPosition.x as number,
-                  imageryMenuPosition.y as number,
-                  props.imageryContextMenuSize?.width ?? DEFAULT_WIDTH,
-                  props.imageryContextMenuSize?.height ?? DEFAULT_HEIGHT,
-                  props.imageryContextMenuSize?.dynamicHeightIncrement ?? DEFAULT_DYNAMIC_HEIGHT_INCREMENT
-                ),
-                size: props.imageryContextMenuSize ?? {
-                  height: DEFAULT_HEIGHT,
-                  width: DEFAULT_WIDTH,
-                },
-                handleClose: () => {
-                  setShowImageryMenu(!showImageryMenu);
-                },
-                contextEvt: imageryMenuEvent.current,
-              })}
+            <BaseMapStatusSymbologyProvider symbology={props.baseMapStatusSymbology}>
+              <LegendSidebar
+                title={props.legends?.title}
+                isOpen={isLegendsSidebarOpen}
+                toggleSidebar={updateLegendToggle}
+                noLegendsText={props.legends?.emptyText}
+                legends={props.legends?.legendsList ?? legendsList}
+                actionsTexts={props.legends?.actionsTexts}
+              />
+              {props.children}
+              {bindCustomToolsToViewer()}
+              {bindToolsToToolbar()}
+              {bindInspectorsToWidgets()}
+              {props.imageryContextMenu &&
+                showImageryMenu &&
+                imageryMenuPosition &&
+                rightClickCoordinates &&
+                React.cloneElement(props.imageryContextMenu, {
+                  data: mapViewRef?.layersManager?.findLayerByPOI(
+                    imageryMenuPosition.x as number,
+                    imageryMenuPosition.y as number,
+                    false
+                  ) as unknown as Record<string, unknown>[],
+                  position: {
+                    x: imageryMenuPosition.x as number,
+                    y: imageryMenuPosition.y as number,
+                  },
+                  coordinates: rightClickCoordinates,
+                  style: getImageryMenuStyle(
+                    imageryMenuPosition.x as number,
+                    imageryMenuPosition.y as number,
+                    props.imageryContextMenuSize?.width ?? DEFAULT_WIDTH,
+                    props.imageryContextMenuSize?.height ?? DEFAULT_HEIGHT,
+                    props.imageryContextMenuSize?.dynamicHeightIncrement ?? DEFAULT_DYNAMIC_HEIGHT_INCREMENT
+                  ),
+                  size: props.imageryContextMenuSize ?? {
+                    height: DEFAULT_HEIGHT,
+                    width: DEFAULT_WIDTH,
+                  },
+                  handleClose: () => {
+                    setShowImageryMenu(!showImageryMenu);
+                  },
+                  contextEvt: imageryMenuEvent.current,
+                })}
+            </BaseMapStatusSymbologyProvider>
           </MapViewProvider>
         )}
       </Viewer>

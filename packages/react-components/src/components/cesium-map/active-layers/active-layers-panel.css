@@ -48,3 +48,18 @@ body[dir='rtl'] .cesium-viewer .activeLayersPanel .cesium-cesiumInspector-sectio
   opacity: 0;
   pointer-events: none;
 }
+.cesium-viewer .activeLayersPanel .name.broken {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--mc-indication-broken-color);
+}
+
+.cesium-viewer .activeLayersPanel .name.broken bdi {
+  min-width: 0;
+}
+
+.cesium-viewer .activeLayersPanel .name .brokenIcon {
+  flex: 0 0 auto;
+  font-size: 12px;
+}
