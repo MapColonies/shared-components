@@ -75,6 +75,7 @@ export interface ICesiumImageryLayerMeta {
   hasTransparency?: boolean;
   examinedTiles?: Array<{ x?: number; y?: number; level?: number }>;
   shouldBeUsedInModelDraping?: boolean;
+  isBroken?: boolean;
   [key: string]: unknown;
 }
 
@@ -105,6 +106,8 @@ export interface IRasterLayer {
   show?: boolean;
   shouldBeUsedInModelDraping?: boolean;
   noAuth?: boolean;
+  /** The layer could not be resolved (shown with the 'broken' status in Active Layers). */
+  isBroken?: boolean;
   [key: string]: unknown;
 }
 

@@ -1,6 +1,6 @@
 import { Cesium3DTileset, Rectangle } from 'cesium';
 import { get } from 'lodash';
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Tooltip, Typography } from '@map-colonies/react-core';
 import bbox from '@turf/bbox';
 import { Box } from '../../box';
@@ -18,6 +18,7 @@ import {
   getServiceLayerName,
 } from '../layers-manager';
 import { useCesiumMap } from '../map';
+import { baseMapStatusSymbologyToCssVars, useBaseMapStatusSymbology } from '../base-map-status';
 
 import './active-layers-panel.css';
 
@@ -30,6 +31,7 @@ interface IActiveLayer {
   id: string;
   name: string;
   isDisabled: boolean;
+  isBroken?: boolean;
   rect?: Rectangle;
   zoomToTarget?: Cesium3DTileset;
 }
@@ -61,6 +63,8 @@ const extractModelName = (rawUrl: string): string => {
 
 export const ActiveLayersPanel: React.FC<IActiveLayersPanelProps> = ({ locale }) => {
   const mapViewer = useCesiumMap();
+  const symbology = useBaseMapStatusSymbology();
+  const symbologyStyle = useMemo(() => baseMapStatusSymbologyToCssVars(symbology), [symbology]);
   const [sections, setSections] = useState<ISection[]>([
     { id: IMAGERY, values: [] },
     { id: SERVICE, values: [] },
@@ -92,6 +96,7 @@ export const ActiveLayersPanel: React.FC<IActiveLayersPanelProps> = ({ locale })
               name: (getLayerName(layer) ?? layerId) as string,
               rect: layer.rectangle,
               isDisabled: isBaseMapLayer(meta as Record<string, unknown>),
+              isBroken: get(meta, 'isBroken') === true,
             };
           })
           .filter((item): item is IActiveLayer => item !== undefined)
@@ -262,7 +267,7 @@ export const ActiveLayersPanel: React.FC<IActiveLayersPanelProps> = ({ locale })
   };
 
   return (
-    <Box className="activeLayersPanel">
+    <Box className="activeLayersPanel" style={symbologyStyle}>
       {sections
         .filter((item) => item.values.length > 0)
         .map((section) => (
@@ -278,7 +283,8 @@ export const ActiveLayersPanel: React.FC<IActiveLayersPanelProps> = ({ locale })
               {section.values.map((activeLayer: IActiveLayer) => (
                 <Box key={activeLayer.id} className="layer">
                   <Tooltip content={activeLayer.name}>
-                    <Box className={`name ${activeLayer.isDisabled ? 'disabled' : ''}`}>
+                    <Box className={`name ${activeLayer.isDisabled ? 'disabled' : ''} ${activeLayer.isBroken ? 'broken' : ''}`}>
+                      {activeLayer.isBroken && <span className={`brokenIcon ${symbology.broken.icon}`} />}
                       <bdi>{activeLayer.name}</bdi>
                     </Box>
                   </Tooltip>
