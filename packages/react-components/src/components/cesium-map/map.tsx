@@ -24,6 +24,7 @@ import { Proj } from '../utils/projections';
 import { isCesiumSceneLoading } from '../utils/tile-loading';
 import { ActiveLayersWidget } from './active-layers/active-layers.widget';
 import { BaseMapWidget } from './base-map/base-map.widget';
+import { BaseMapStatusSymbologyOptions, BaseMapStatusSymbologyProvider } from './base-map-status';
 import { DebuggerWidget } from './debugger/debugger.widget';
 import { GeocoderOptions } from './geocoder/geocoder-panel';
 import { GeocoderWidget } from './geocoder/geocoder.widget';
@@ -117,6 +118,8 @@ export interface IBaseMap {
   thumbnail?: string;
   isCurrent?: boolean;
   isForPreview?: boolean;
+  /** The base map has layers that could not be resolved (shown with the 'broken' status). */
+  isBroken?: boolean;
   baseRasterLayers: IRasterLayer[];
 }
 
@@ -157,6 +160,8 @@ export interface CesiumMapProps extends ViewerProps {
   zoom?: number;
   locale?: { [key: string]: string };
   baseMaps?: IBaseMaps;
+  /** Badge colors, icons and border of the base map statuses default / preview / broken (base maps panel, active layers). */
+  baseMapStatusSymbology?: BaseMapStatusSymbologyOptions;
   terrains?: ITerrain[];
   terrainProvider?: TerrainProvider;
   imageryContextMenu?: React.ReactElement<IContextMenuData>;
@@ -245,11 +250,7 @@ export const CesiumMap: React.FC<CesiumMapProps> = (props) => {
 
   const userExtend = (props as ViewerProps).extend;
   const userExtendList = userExtend ? (Array.isArray(userExtend) ? userExtend : [userExtend]) : [];
-  const mergedExtend = [
-    ...userExtendList,
-    ...(props.screenshotEnabled ? [CesiumScreenshotMixin] : []),
-    onViewerReady,
-  ];
+  const mergedExtend = [...userExtendList, ...(props.screenshotEnabled ? [CesiumScreenshotMixin] : []), onViewerReady];
 
   const viewerProps: ViewerProps = {
     fullscreenButton: true,
@@ -312,7 +313,9 @@ export const CesiumMap: React.FC<CesiumMapProps> = (props) => {
   }, [mapViewRef, props.imageryContextMenu, contextMenuHandler]);
 
   const contextValue = useMemo(() => {
-    if (!mapViewRef) { return null; }
+    if (!mapViewRef) {
+      return null;
+    }
 
     if (!mapViewRef.layersManager) {
       Object.assign(mapViewRef, {
@@ -338,10 +341,9 @@ export const CesiumMap: React.FC<CesiumMapProps> = (props) => {
   }, [props.layerManagerMetaMapping, props.legends, props.drapingLayerPredicate, auth, mapViewRef, viewState]);
 
   useEffect(() => {
-    const augmentedBaseMaps = props.baseMaps
-      ? withNoBasemapOption(props.baseMaps, get(props.locale, 'NONE') ?? 'None')
-      : undefined;
+    const augmentedBaseMaps = props.baseMaps ? withNoBasemapOption(props.baseMaps, get(props.locale, 'NONE') ?? 'None') : undefined;
     setBaseMaps(augmentedBaseMaps);
+    mapViewRef?.layersManager?.registerBaseMaps(augmentedBaseMaps?.maps ?? []);
     const currentMap = augmentedBaseMaps?.maps.find((map: IBaseMap) => map.isCurrent);
     if (currentMap && mapViewRef) {
       mapViewRef.layersManager?.setBaseMapLayers(currentMap);
@@ -580,9 +582,12 @@ export const CesiumMap: React.FC<CesiumMapProps> = (props) => {
     setIsLegendsSidebarOpen((prev) => !prev);
   };
 
-  const getViewerPortalTarget = useCallback((selector: string): Element | null | undefined => {
-    return mapViewRef?.container?.querySelector(selector);
-  }, [mapViewRef]);
+  const getViewerPortalTarget = useCallback(
+    (selector: string): Element | null | undefined => {
+      return mapViewRef?.container?.querySelector(selector);
+    },
+    [mapViewRef]
+  );
 
   const bindCustomToolsToViewer = useCallback((): JSX.Element | undefined => {
     const viewerContainer = getViewerPortalTarget('.cesium-viewer');
@@ -605,7 +610,19 @@ export const CesiumMap: React.FC<CesiumMapProps> = (props) => {
         viewerContainer
       )
     );
-  }, [getViewerPortalTarget, locale, projection, showMousePosition, showScale, isLoadingProgress, showCompass, showLoadingProgress, showZoomButtons, showZoomLevel, mapViewRef]);
+  }, [
+    getViewerPortalTarget,
+    locale,
+    projection,
+    showMousePosition,
+    showScale,
+    isLoadingProgress,
+    showCompass,
+    showLoadingProgress,
+    showZoomButtons,
+    showZoomLevel,
+    mapViewRef,
+  ]);
 
   const bindToolsToToolbar = useCallback((): JSX.Element | undefined => {
     const toolbarContainer = getViewerPortalTarget('.cesium-viewer-toolbar');
@@ -648,49 +665,51 @@ export const CesiumMap: React.FC<CesiumMapProps> = (props) => {
       <Viewer className="viewer" full ref={ref} {...viewerProps}>
         {contextValue && (
           <MapViewProvider value={contextValue as IMapContext}>
-            <LegendSidebar
-              title={props.legends?.title}
-              isOpen={isLegendsSidebarOpen}
-              toggleSidebar={updateLegendToggle}
-              noLegendsText={props.legends?.emptyText}
-              legends={props.legends?.legendsList ?? legendsList}
-              actionsTexts={props.legends?.actionsTexts}
-            />
-            {props.children}
-            {bindCustomToolsToViewer()}
-            {bindToolsToToolbar()}
-            {bindInspectorsToWidgets()}
-            {props.imageryContextMenu &&
-              showImageryMenu &&
-              imageryMenuPosition &&
-              rightClickCoordinates &&
-              React.cloneElement(props.imageryContextMenu, {
-                data: mapViewRef?.layersManager?.findLayerByPOI(
-                  imageryMenuPosition.x as number,
-                  imageryMenuPosition.y as number,
-                  false
-                ) as unknown as Record<string, unknown>[],
-                position: {
-                  x: imageryMenuPosition.x as number,
-                  y: imageryMenuPosition.y as number,
-                },
-                coordinates: rightClickCoordinates,
-                style: getImageryMenuStyle(
-                  imageryMenuPosition.x as number,
-                  imageryMenuPosition.y as number,
-                  props.imageryContextMenuSize?.width ?? DEFAULT_WIDTH,
-                  props.imageryContextMenuSize?.height ?? DEFAULT_HEIGHT,
-                  props.imageryContextMenuSize?.dynamicHeightIncrement ?? DEFAULT_DYNAMIC_HEIGHT_INCREMENT
-                ),
-                size: props.imageryContextMenuSize ?? {
-                  height: DEFAULT_HEIGHT,
-                  width: DEFAULT_WIDTH,
-                },
-                handleClose: () => {
-                  setShowImageryMenu(!showImageryMenu);
-                },
-                contextEvt: imageryMenuEvent.current,
-              })}
+            <BaseMapStatusSymbologyProvider symbology={props.baseMapStatusSymbology}>
+              <LegendSidebar
+                title={props.legends?.title}
+                isOpen={isLegendsSidebarOpen}
+                toggleSidebar={updateLegendToggle}
+                noLegendsText={props.legends?.emptyText}
+                legends={props.legends?.legendsList ?? legendsList}
+                actionsTexts={props.legends?.actionsTexts}
+              />
+              {props.children}
+              {bindCustomToolsToViewer()}
+              {bindToolsToToolbar()}
+              {bindInspectorsToWidgets()}
+              {props.imageryContextMenu &&
+                showImageryMenu &&
+                imageryMenuPosition &&
+                rightClickCoordinates &&
+                React.cloneElement(props.imageryContextMenu, {
+                  data: mapViewRef?.layersManager?.findLayerByPOI(
+                    imageryMenuPosition.x as number,
+                    imageryMenuPosition.y as number,
+                    false
+                  ) as unknown as Record<string, unknown>[],
+                  position: {
+                    x: imageryMenuPosition.x as number,
+                    y: imageryMenuPosition.y as number,
+                  },
+                  coordinates: rightClickCoordinates,
+                  style: getImageryMenuStyle(
+                    imageryMenuPosition.x as number,
+                    imageryMenuPosition.y as number,
+                    props.imageryContextMenuSize?.width ?? DEFAULT_WIDTH,
+                    props.imageryContextMenuSize?.height ?? DEFAULT_HEIGHT,
+                    props.imageryContextMenuSize?.dynamicHeightIncrement ?? DEFAULT_DYNAMIC_HEIGHT_INCREMENT
+                  ),
+                  size: props.imageryContextMenuSize ?? {
+                    height: DEFAULT_HEIGHT,
+                    width: DEFAULT_WIDTH,
+                  },
+                  handleClose: () => {
+                    setShowImageryMenu(!showImageryMenu);
+                  },
+                  contextEvt: imageryMenuEvent.current,
+                })}
+            </BaseMapStatusSymbologyProvider>
           </MapViewProvider>
         )}
       </Viewer>

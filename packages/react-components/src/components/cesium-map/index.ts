@@ -8,5 +8,7 @@ export * from './proxied.types';
 export * from './layers-manager';
 export * from './tools';
 export * from './legend';
+export * from './base-map-status';
 export * from './geocoder';
 export * from './base-map/basemap-layers';
+export * from '../utils/no-basemap';

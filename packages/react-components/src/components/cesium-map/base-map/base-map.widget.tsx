@@ -34,7 +34,7 @@ const BaseMapComponent: React.FC<IBaseMapWidgetProps> = ({ baseMaps, terrains, l
         />
       </CesiumIcon>
       <CesiumTool isVisible={isOpen}>
-        {baseMaps && <BaseMapsPanel title={baseMapsTitle} baseMaps={baseMaps} setCurrent={setSelected} />}
+        {baseMaps && <BaseMapsPanel title={baseMapsTitle} baseMaps={baseMaps} setCurrent={setSelected} locale={locale} />}
         {terrains && <TerrainsPanel title={terrainsTitle} terrains={terrains}></TerrainsPanel>}
       </CesiumTool>
     </>
