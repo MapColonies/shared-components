@@ -2,7 +2,7 @@ import bbox from '@turf/bbox';
 import type { Geometry } from 'geojson';
 import { get, set } from 'lodash';
 import type { CapabilityWMTS } from '@map-colonies/wmts-client';
-import type { Basemap, BasemapLayerOutput, BasemapSupportedImageryProtocolsType, BasemapThumbnail } from '@map-colonies/app-shared';
+import type { Basemap, BasemapLayerOutput, BasemapSupportedImageryProtocolsType } from '@map-colonies/app-shared';
 import { type BasemapLayerImagery, getBasemapLayerImagery, isExternalLayerSource, sortBasemapLayersByOrder } from '@map-colonies/app-shared/basemap';
 import { adaptCapabilityToWmtsOptions } from './adapter';
 import type { RectangleDeg } from '../hydration/common';
@@ -10,8 +10,6 @@ import { ProtocolType } from '../components/models/protocol-type.enum';
 import type { ILayerManagerMetaMapping, IRasterLayer, LayerType, MCOptions } from '../components/cesium-map/layers-manager';
 import type { IBaseMap, IBaseMaps } from '../components/cesium-map/map';
 import { SUPPORTED_LAYER_PROTOCOLS } from '../components/cesium-map/supported-layer-protocols';
-
-type BasemapLayerInput = Partial<Omit<BasemapLayerOutput, 'shouldBeUsedInModelDraping'>> & { shouldBeUsedInModelDraping?: boolean | null };
 
 type BasemapLayerProtocol = Extract<LayerType, BasemapSupportedImageryProtocolsType>;
 
@@ -56,12 +54,12 @@ const toOptions = ({ protocol, url, options, capabilities }: BasemapLayerImagery
  * `layerManagerMetaMapping` like any map layer's data. `undefined` for what cannot be drawn.
  */
 export const buildRasterLayerFromBasemapLayer = (
-  basemapLayer: BasemapLayerInput,
+  basemapLayer: BasemapLayerOutput,
   layerManagerMetaMapping: ILayerManagerMetaMapping
 ): IRasterLayer | undefined => {
   const { id, order, opacity, shouldBeUsedInModelDraping, source } = basemapLayer;
   const imagery = getBasemapLayerImagery(source);
-  if (id === undefined || imagery === undefined || !isBasemapLayerType(imagery.protocol)) {
+  if (imagery === undefined || !isBasemapLayerType(imagery.protocol)) {
     return undefined;
   }
 
@@ -77,10 +75,10 @@ export const buildRasterLayerFromBasemapLayer = (
       ...layerData,
       id,
       type: imagery.protocol,
-      opacity: opacity ?? 1,
-      zIndex: order ?? 0,
+      opacity,
+      zIndex: order,
       show: true,
-      shouldBeUsedInModelDraping: shouldBeUsedInModelDraping ?? undefined,
+      shouldBeUsedInModelDraping,
       noAuth: isExternalLayerSource(source),
       options: { ...toOptions(imagery), ...(rectangle && { rectangle }) } as MCOptions,
     };
@@ -91,35 +89,31 @@ export const buildRasterLayerFromBasemapLayer = (
   }
 };
 
-export const toIBaseMaps = <TLayer extends BasemapLayerInput>(
-  basemaps: readonly (Pick<Basemap, 'id'> &
-    Partial<Pick<Basemap, 'name' | 'isCurrent' | 'isForPreview'>> & {
-      thumbnail?: Partial<BasemapThumbnail> | null;
-      layers?: readonly TLayer[] | null;
-    })[],
+export const toIBaseMaps = (
+  basemaps: readonly Basemap[],
   layerManagerMetaMapping: ILayerManagerMetaMapping,
   {
     resolveThumbnailUrl = (url: string): string => {
       return url;
     },
-    buildRasterLayer = (basemapLayer: TLayer): IRasterLayer | undefined => {
+    buildRasterLayer = (basemapLayer: BasemapLayerOutput): IRasterLayer | undefined => {
       const rasterLayer = buildRasterLayerFromBasemapLayer(basemapLayer, layerManagerMetaMapping);
       return rasterLayer;
     },
   }: {
     resolveThumbnailUrl?: (url: string) => string;
-    buildRasterLayer?: (basemapLayer: TLayer) => IRasterLayer | undefined;
+    buildRasterLayer?: (basemapLayer: BasemapLayerOutput) => IRasterLayer | undefined;
   } = {}
 ): IBaseMaps => {
   const maps = basemaps.map((basemap) => {
-    const thumbnailUrl = basemap.thumbnail?.url;
+    const thumbnailUrl = basemap.thumbnail.url;
     const baseMap: IBaseMap = {
       id: basemap.id,
       title: basemap.name,
       thumbnail: thumbnailUrl ? resolveThumbnailUrl(thumbnailUrl) : undefined,
       isCurrent: basemap.isCurrent,
       isForPreview: basemap.isForPreview,
-      baseRasterLayers: sortBasemapLayersByOrder(basemap.layers ?? [])
+      baseRasterLayers: sortBasemapLayersByOrder(basemap.layers)
         .map(buildRasterLayer)
         .filter((layer): layer is IRasterLayer => {
           const isDrawable = layer !== undefined;
