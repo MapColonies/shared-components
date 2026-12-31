@@ -6,6 +6,7 @@ export * from './entities';
 export * from './data-sources';
 export * from './proxied.types';
 export * from './layers-manager';
+export * from './supported-layer-protocols';
 export * from './tools';
 export * from './legend';
 export * from './base-map-status';

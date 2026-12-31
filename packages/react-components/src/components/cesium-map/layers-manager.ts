@@ -18,6 +18,7 @@ import type { CopcCesiumLayer } from '@frillab/copc-adapter';
 import { ProtocolType } from '../models/protocol-type.enum';
 import { resolveWmsConstructorOptions, resolveWmtsConstructorOptions, resolveXyzConstructorOptions } from '../../hydration';
 import type { InjectedAuth } from '../../hydration';
+import type { SUPPORTED_LAYER_PROTOCOLS } from './supported-layer-protocols';
 import {
   CustomUrlTemplateImageryProvider,
   CustomWebMapServiceImageryProvider,
@@ -83,14 +84,7 @@ export interface ICesiumImageryLayer extends InstanceType<typeof ImageryLayer> {
   meta?: ICesiumImageryLayerMeta;
 }
 
-export type LayerType =
-  | typeof ProtocolType.WMTS
-  | typeof ProtocolType.WMS
-  | typeof ProtocolType.XYZ
-  | typeof ProtocolType.OSM
-  | typeof ProtocolType.MAPBOX_STYLE
-  | typeof ProtocolType.BING_MAPS;
-//| typeof ProtocolType.WCS
+export type LayerType = (typeof SUPPORTED_LAYER_PROTOCOLS)[number];
 
 export type MCOptions = WmtsOptionsInput | WmsOptionsInput | XyzOptionsInput;
 
@@ -427,15 +421,10 @@ class LayerManager {
 
         break;
       }
-      case ProtocolType.OSM:
-        console.error('***** OSM layer still not implemented ! *****');
-        break;
-      case ProtocolType.MAPBOX_STYLE:
-        console.error('***** MAPBOX_STYLE layer still not implemented ! *****');
-        break;
-      case ProtocolType.BING_MAPS:
-        console.error('***** BING_MAPS layer still not implemented ! *****');
-        break;
+      default: {
+        const unsupportedType: never = layer.type;
+        console.error(`[LayerManager] [addRasterLayer]: unsupported layer type "${unsupportedType}"`);
+      }
     }
     if (cesiumLayer) {
       cesiumLayer.alpha = layer.opacity;
