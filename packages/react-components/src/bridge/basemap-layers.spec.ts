@@ -1,6 +1,6 @@
 import type { CapabilityWMTS } from '@map-colonies/wmts-client';
 import type { Basemap, BasemapLayerOutput } from '@map-colonies/app-shared';
-import type { ILayerManagerMetaMapping } from '../layers-manager';
+import type { ILayerManagerMetaMapping } from '../components/cesium-map/layers-manager';
 import { buildRasterLayerFromBasemapLayer, toIBaseMaps } from './basemap-layers';
 
 type Source = BasemapLayerOutput['source'];

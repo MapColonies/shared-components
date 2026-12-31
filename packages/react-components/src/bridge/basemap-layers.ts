@@ -2,17 +2,25 @@ import bbox from '@turf/bbox';
 import type { Geometry } from 'geojson';
 import { get, set } from 'lodash';
 import type { CapabilityWMTS } from '@map-colonies/wmts-client';
-import type { Basemap, BasemapLayerOutput, BasemapThumbnail } from '@map-colonies/app-shared';
+import type { Basemap, BasemapLayerOutput, BasemapSupportedImageryProtocolsType, BasemapThumbnail } from '@map-colonies/app-shared';
 import { type BasemapLayerImagery, getBasemapLayerImagery, isExternalLayerSource, sortBasemapLayersByOrder } from '@map-colonies/app-shared/basemap';
-import { adaptCapabilityToWmtsOptions } from '../../../bridge/adapter';
-import type { RectangleDeg } from '../../../hydration/common';
-import { ProtocolType } from '../../models/protocol-type.enum';
-import type { ILayerManagerMetaMapping, IRasterLayer, MCOptions } from '../layers-manager';
-import type { IBaseMap, IBaseMaps } from '../map';
+import { adaptCapabilityToWmtsOptions } from './adapter';
+import type { RectangleDeg } from '../hydration/common';
+import { ProtocolType } from '../components/models/protocol-type.enum';
+import type { ILayerManagerMetaMapping, IRasterLayer, LayerType, MCOptions } from '../components/cesium-map/layers-manager';
+import type { IBaseMap, IBaseMaps } from '../components/cesium-map/map';
+import { SUPPORTED_LAYER_PROTOCOLS } from '../components/cesium-map/supported-layer-protocols';
 
 type BasemapLayerInput = Partial<Omit<BasemapLayerOutput, 'shouldBeUsedInModelDraping'>> & { shouldBeUsedInModelDraping?: boolean | null };
 
-const SUPPORTED_PROTOCOLS: readonly string[] = [ProtocolType.XYZ, ProtocolType.WMTS, ProtocolType.WMS];
+type BasemapLayerProtocol = Extract<LayerType, BasemapSupportedImageryProtocolsType>;
+
+const BASEMAP_LAYER_TYPES: readonly BasemapLayerProtocol[] = SUPPORTED_LAYER_PROTOCOLS;
+
+const isBasemapLayerType = (protocol: string): protocol is BasemapLayerProtocol => {
+  const isSupported = (BASEMAP_LAYER_TYPES as readonly string[]).includes(protocol);
+  return isSupported;
+};
 
 const toRectangleDeg = (footprint: unknown): RectangleDeg | undefined => {
   if (footprint == null) {
@@ -53,7 +61,7 @@ export const buildRasterLayerFromBasemapLayer = (
 ): IRasterLayer | undefined => {
   const { id, order, opacity, shouldBeUsedInModelDraping, source } = basemapLayer;
   const imagery = getBasemapLayerImagery(source);
-  if (id === undefined || imagery === undefined || !SUPPORTED_PROTOCOLS.includes(imagery.protocol)) {
+  if (id === undefined || imagery === undefined || !isBasemapLayerType(imagery.protocol)) {
     return undefined;
   }
 
@@ -68,7 +76,7 @@ export const buildRasterLayerFromBasemapLayer = (
     const rasterLayer: IRasterLayer = {
       ...layerData,
       id,
-      type: imagery.protocol as IRasterLayer['type'],
+      type: imagery.protocol,
       opacity: opacity ?? 1,
       zIndex: order ?? 0,
       show: true,

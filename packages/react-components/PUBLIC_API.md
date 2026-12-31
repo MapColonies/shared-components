@@ -20,11 +20,11 @@ Two subpaths are published on purpose (`package.json#exports`), each with its ow
 | Subpath | Source | Contents |
 | --- | --- | --- |
 | `@map-colonies/react-components/schemas` | `src/schemas` | zod schemas of the layer options: `WmtsOptionsSchema`, `WmsOptionsSchema`, `XyzOptionsSchema` and their `*Options` / `*OptionsInput` types |
-| `@map-colonies/react-components/bridge` | `src/bridge` (`vite.bridge.config.mts`) | adapters from `MCOptions` to Cesium / OpenLayers options |
+| `@map-colonies/react-components/bridge` | `src/bridge` (`vite.bridge.config.mts`) | adapters from `MCOptions` to Cesium / OpenLayers options, and from basemap-management basemaps to `IBaseMaps` |
 
 ```ts
 import type { WmtsOptions } from '@map-colonies/react-components/schemas';
-import { adaptCapabilityToWmtsOptions, adaptToCesiumOptions, adaptToOlOptions } from '@map-colonies/react-components/bridge';
+import { adaptCapabilityToWmtsOptions, adaptToCesiumOptions, adaptToOlOptions, toIBaseMaps } from '@map-colonies/react-components/bridge';
 ```
 
 Bridge adapters:
@@ -43,9 +43,9 @@ All adapters validate the options with their schema and throw when they are inva
 
 ## Basemaps from basemap-management
 
-Basemaps as basemap-management / the BFF return them (`Basemap` of `@map-colonies/app-shared`, or any object with the same fields) become map basemaps here, from the package root:
+Basemaps as basemap-management / the BFF return them (`Basemap` of `@map-colonies/app-shared`, or any object with the same fields) become map basemaps here, by the adapter in `src/bridge/basemap-layers.ts`, exported only from `@map-colonies/react-components/bridge`:
 
-- `buildRasterLayerFromBasemapLayer(layer, layerManagerMetaMapping)` - the `IRasterLayer` of one basemap layer, under the basemap layer's id. Where and how the layer is served (protocol, url, options, record, capability) comes from `getBasemapLayerImagery` of `@map-colonies/app-shared/basemap`; XYZ / WMTS / WMS only. The layer's record becomes `layerRecord`, and its data is read and written only through `layerManagerMetaMapping`: the extent from `layer.footprint`, and a layer without a record gets its name at `layer.name`. WMTS options come from the capability when there is one, otherwise from the options with defaults. `undefined` for an undrawable layer or unusable capabilities.
+- `buildRasterLayerFromBasemapLayer(layer, layerManagerMetaMapping)` - the `IRasterLayer` of one basemap layer, under the basemap layer's id. Where and how the layer is served (protocol, url, options, record, capability) comes from `getBasemapLayerImagery` of `@map-colonies/app-shared/basemap`; only the protocols of `SUPPORTED_LAYER_PROTOCOLS` (`src/components/cesium-map/supported-layer-protocols.ts`, exported from the package root: the ones the map draws, and the source of `LayerType`) that `BasemapSupportedImageryProtocolsType` of `@map-colonies/app-shared` also allows. The layer's record becomes `layerRecord`, and its data is read and written only through `layerManagerMetaMapping`: the extent from `layer.footprint`, and a layer without a record gets its name at `layer.name`. WMTS options come from the capability when there is one, otherwise from the options with defaults. `undefined` for an undrawable layer or unusable capabilities.
 - `toIBaseMaps(basemaps, layerManagerMetaMapping, { resolveThumbnailUrl?, buildRasterLayer? })` - the `IBaseMaps` a map takes, layers bottom first and undrawable ones dropped. `isCurrent` / `isForPreview` are passed through as they are. Pass the same mapping the `CesiumMap` gets.
 
 ## Barrel structure
@@ -56,10 +56,10 @@ src/index.ts                          ← package entry point
     ├── cesium-map/index.ts           ← CesiumMap + all cesium types
     │   ├── map.tsx                   → CesiumMap, IBaseMaps, IBaseMap, useCesiumMap, …
     │   ├── layers-manager.ts         → IRasterLayer, ICesiumImageryLayer, …
+    │   ├── supported-layer-protocols.ts → SUPPORTED_LAYER_PROTOCOLS
     │   ├── proxied.types.ts          → CesiumXxx proxy classes
     │   ├── legend/index.tsx          → IMapLegend, LegendSidebar, LegendWidget
     │   ├── geocoder/index.ts         → GeocoderOptions, GeocoderPanel, GeocoderWidget
-    │   ├── base-map/basemap-layers.ts → toIBaseMaps, buildRasterLayerFromBasemapLayer
     │   ├── layers/, entities/, …
     │   └── tools/
     ├── ol-map/index.ts               ← OpenLayers map

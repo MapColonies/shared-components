@@ -2,6 +2,7 @@ import { Proj } from '../components/utils/projections';
 import TileState from 'ol/TileState';
 import { adaptToOlLayerExtent, adaptToOlOptions } from './ol-adapter';
 import type { XYZOptions } from './ol-adapter';
+import type { LayerType } from '../components/cesium-map/layers-manager';
 
 const wmts = { url: 'https://example.com/wmts', layer: 'l', style: 's', tileMatrixSetID: 'newGrids' };
 const xyz = { url: 'https://example.com/{z}/{x}/{y}.png' };
@@ -150,7 +151,7 @@ describe('adaptToOlOptions', () => {
   });
 
   it('returns null for unsupported types', () => {
-    expect(adaptToOlOptions('OSM', { url: 'https://example.com' })).toBeNull();
+    expect(adaptToOlOptions('OSM' as LayerType, { url: 'https://example.com' })).toBeNull();
   });
 
   describe('auth', () => {
