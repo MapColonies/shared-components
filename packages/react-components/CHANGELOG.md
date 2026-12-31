@@ -3,6 +3,20 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [4.26.1](https://github.com/MapColonies/shared-components/compare/@map-colonies/react-components@4.26.0...@map-colonies/react-components@4.26.1) (2026-12-31)
+
+
+### Bug Fixes
+
+* add basemaps adapter ([cdf0b25](https://github.com/MapColonies/shared-components/commit/cdf0b255d8c5fc2b2764373400b4ada95082f797))
+* basemap layer type ([1df29ab](https://github.com/MapColonies/shared-components/commit/1df29ab8d6a705657fa63912a5de2d0742825d92))
+* bump version ([8b0ccfb](https://github.com/MapColonies/shared-components/commit/8b0ccfb9d3e3397661300eaf154c25da0f943dfe))
+* remove unnecessary type declaration ([3b14fec](https://github.com/MapColonies/shared-components/commit/3b14fecfd963fed85e608b1f4b08048d0737c6f7))
+
+
+
+
+
 # [4.26.0](https://github.com/MapColonies/shared-components/compare/@map-colonies/react-components@4.25.0...@map-colonies/react-components@4.26.0) (2026-12-27)
 
 
